@@ -88,7 +88,7 @@ export function ImportarTarefasXlsx() {
       </label>
 
       {resultado && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-lg rounded-[var(--radius-card)] bg-white p-5 shadow-xl">
             <div className="mb-3 flex items-center gap-2">
               <FileSpreadsheet size={18} className="text-[var(--color-brand-600)]" />

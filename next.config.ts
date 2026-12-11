@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  turbopack: { root: __dirname },
   serverExternalPackages: ["pdf-parse"],
   env: {
     TZ: "America/Sao_Paulo",

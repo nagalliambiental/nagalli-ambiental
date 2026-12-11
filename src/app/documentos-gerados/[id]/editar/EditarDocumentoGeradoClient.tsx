@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { Topbar } from "@/components/Topbar";
 import { useToast } from "@/components/Toast";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -29,7 +28,6 @@ export function EditarDocumentoGeradoClient({
   cliente,
   configuracoes,
 }: Props) {
-  const router = useRouter();
   const { toast } = useToast();
   const [extracting, setExtracting] = useState(false);
   const [extractedText, setExtractedText] = useState<string | null>(null);
@@ -131,7 +129,7 @@ export function EditarDocumentoGeradoClient({
       )}
 
       {showExtractPanel && extractedText && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="mx-4 flex max-h-[80vh] w-full max-w-2xl flex-col rounded-xl bg-white shadow-lg">
             <div className="flex items-center justify-between border-b border-[var(--color-paper-200)] px-5 py-4">
               <h3 className="font-display text-base font-semibold text-[var(--color-ink-900)]">

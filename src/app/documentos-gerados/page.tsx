@@ -2,13 +2,12 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Topbar } from "@/components/Topbar";
 import { useToast } from "@/components/Toast";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
   FileText, Download, Edit3, Trash2, Loader2, Search,
-  FileStack, Building2, Calendar, AlertTriangle, X,
+  FileStack, Calendar, AlertTriangle, X,
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -28,7 +27,6 @@ const SLUG_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 export default function DocumentosGeradosPage() {
-  const router = useRouter();
   const { toast } = useToast();
   const [docs, setDocs] = useState<DocGerado[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -57,7 +55,7 @@ export default function DocumentosGeradosPage() {
   }, [busca, filtroTemplate, toast]);
 
   useEffect(() => {
-    carregarDocs();
+    void Promise.resolve().then(() => carregarDocs());
   }, [carregarDocs]);
 
   async function handleDelete() {
@@ -199,7 +197,7 @@ export default function DocumentosGeradosPage() {
       </div>
 
       {confirmDeleteId !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
             <div className="flex items-start gap-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100">

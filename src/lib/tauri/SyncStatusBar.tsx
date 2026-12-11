@@ -77,8 +77,8 @@ export function SyncStatusBar() {
       const result = await forcePushAll(apiUrl, token);
       setMsg(result);
       setTimeout(() => setMsg(null), 4000);
-    } catch (e: any) {
-      setMsg(e?.message || "Erro ao sincronizar");
+    } catch (e: unknown) {
+      setMsg(e instanceof Error ? e.message : "Erro ao sincronizar");
       setTimeout(() => setMsg(null), 6000);
     } finally {
       setSyncing(false);

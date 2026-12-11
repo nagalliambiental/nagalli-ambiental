@@ -331,7 +331,7 @@ function extrairCondicionantesItems(texto: string): string | null {
   const mItem = texto.match(/^\s*\((\d{1,2})\)\s/m);
   if (!mItem || mItem.index === undefined) return null;
 
-  let inicio = mItem.index;
+  const inicio = mItem.index;
   const reFim =
     /(?:^|\n)\s*(?:P[aá]gina\s+\d|Assinatura|ASSINADO|Requisitos?\s+(?:para|da|de)|Esta (?:Licen[çc]a|Autoriza[çc][ãa]o|Outorga)|LOCAL\s+E\s+DATA|CONDI[ÇC][ÕO]ES\s+GERAIS)/i;
   const mFim = texto.slice(inicio + 5).match(reFim);

@@ -172,7 +172,7 @@ export default function AcessosPage() {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="mx-4 w-full max-w-lg rounded-xl bg-white p-6 shadow-lg">
             <h3 className="font-display text-base font-semibold text-[var(--color-ink-900)] mb-4">Novo Acesso</h3>
             <div className="space-y-3">

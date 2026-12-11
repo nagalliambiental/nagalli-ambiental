@@ -870,7 +870,7 @@ function MeusMtrsTab(props: { conexoes: Conexao[]; toast: ToastFn; onChanged: ()
       </div>
 
       {modalReceber && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalReceber(null)}>
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalReceber(null)}>
           <div className="shadow-card w-full max-w-md rounded-[var(--radius-card)] border border-[var(--color-paper-200)] bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-display mb-3 font-semibold text-[var(--color-ink-900)]">Receber MTR {modalReceber.numero}</h3>
             <div className="flex flex-col gap-3">
@@ -894,7 +894,7 @@ function MeusMtrsTab(props: { conexoes: Conexao[]; toast: ToastFn; onChanged: ()
       )}
 
       {modalCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalCancel(null)}>
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalCancel(null)}>
           <div className="shadow-card w-full max-w-md rounded-[var(--radius-card)] border border-[var(--color-paper-200)] bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-display mb-3 font-semibold text-[var(--color-ink-900)]">Cancelar MTR {modalCancel.numero}</h3>
             <p className="mb-3 text-sm text-[var(--color-ink-600)]">O cancelamento será enviado ao IMA/SC. Esta ação não pode ser desfeita.</p>
@@ -1410,7 +1410,7 @@ function EmitirTab(props: { conexoes: Conexao[]; empreendimentos: Empreendimento
       )}
 
       {modalResiduo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalResiduo(false)}>
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalResiduo(false)}>
           <div className="shadow-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[var(--radius-card)] border border-[var(--color-paper-200)] bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-display mb-3 font-semibold text-[var(--color-ink-900)]">{editandoResiduo != null ? "Editar resíduo" : "Novo resíduo"}</h3>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1854,7 +1854,7 @@ function ModelosTab(props: { conexoes: Conexao[]; modelos: ModeloMtrIma[]; onCha
       </div>
 
       {modalResiduo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalResiduo(false)}>
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalResiduo(false)}>
           <div className="shadow-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[var(--radius-card)] border border-[var(--color-paper-200)] bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-display mb-3 font-semibold text-[var(--color-ink-900)]">{editandoResIdx != null ? "Editar resíduo" : "Novo resíduo"}</h3>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

@@ -1,14 +1,12 @@
 import crypto from "crypto";
 
-const KEY_HEX = process.env.CRIPTOGRAFIA_SECRET || "nagalli-ambiental-dev-secret";
+const KEY_HEX = process.env.CRIPTOGRAFIA_SECRET;
 
-if (!process.env.CRIPTOGRAFIA_SECRET && process.env.NODE_ENV === "production") {
-  console.warn(
-    "[crypto] CRIPTOGRAFIA_SECRET ausente — usando o segredo padrão (inseguro). Configure a variável de ambiente CRIPTOGRAFIA_SECRET no Vercel."
-  );
+if (!KEY_HEX && process.env.NODE_ENV === "production") {
+  throw new Error("CRIPTOGRAFIA_SECRET não configurada em produção.");
 }
 
-const KEY = crypto.createHash("sha256").update(KEY_HEX).digest();
+const KEY = crypto.createHash("sha256").update(KEY_HEX || "nagalli-ambiental-dev-secret").digest();
 const ALGORITMO = "aes-256-gcm";
 
 export function criptografar(valor: string): string {

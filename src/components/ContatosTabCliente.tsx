@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Plus, Trash2, Loader2, Users } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { SelecaoBusca } from "@/components/SelecaoBusca";
@@ -58,7 +58,7 @@ export function ContatosTabCliente({ empreendimentos, clienteId }: ContatosTabCl
 
   useEffect(() => {
     let mounted = true;
-    carregarContatos(mounted);
+    void Promise.resolve().then(() => carregarContatos(mounted));
     return () => { mounted = false; };
   }, [carregarContatos]);
 
@@ -124,8 +124,6 @@ export function ContatosTabCliente({ empreendimentos, clienteId }: ContatosTabCl
       toast("Falha ao remover o contato", "error");
     }
   }
-
-  const inputCls = "rounded-lg border border-[var(--color-paper-200)] px-2.5 py-2 text-sm";
 
   return (
     <div className="space-y-4">

@@ -12,6 +12,7 @@
  * ```
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import * as tauri from "./index";
 
 function createService<TMethods extends Record<string, (...args: any[]) => any>>(methods: TMethods): TMethods {

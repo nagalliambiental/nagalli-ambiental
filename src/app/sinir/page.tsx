@@ -791,7 +791,7 @@ function PainelTab(props: {
       </div>
 
       {modalCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { if (!cancelando) setModalCancel(null); }}>
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { if (!cancelando) setModalCancel(null); }}>
           <div
             className="shadow-card w-full max-w-lg rounded-[var(--radius-card)] border border-[var(--color-paper-200)] bg-white p-5"
             onClick={(e) => e.stopPropagation()}
@@ -1689,7 +1689,7 @@ function MeusMtrsTab(props: {
       </div>
 
       {modalNotificar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="shadow-card w-full max-w-lg rounded-[var(--radius-card)] border border-[var(--color-paper-200)] bg-white">
             <div className="flex items-center justify-between border-b border-[var(--color-paper-200)] px-5 py-4">
               <h3 className="font-display flex items-center gap-2 text-base font-semibold text-[var(--color-ink-900)]">
@@ -2622,7 +2622,7 @@ function abrirModalResiduo(indice?: number) {
       )}
 
       {modalResiduo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalResiduo(false)}>
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModalResiduo(false)}>
           <div
             className="shadow-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[var(--radius-card)] border border-[var(--color-paper-200)] bg-white p-5"
             onClick={(e) => e.stopPropagation()}
@@ -3315,7 +3315,7 @@ function ModelosTab(props: { conexoes: Conexao[]; modelos: ModeloMtr[]; onChange
       </div>
 
       {residuoModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4">
+        <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4">
           <div className="shadow-card mt-8 w-full max-w-2xl rounded-[var(--radius-card)] bg-white p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-base font-semibold text-[var(--color-ink-900)]">

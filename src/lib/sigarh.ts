@@ -122,7 +122,6 @@ export function fromSigarh(
   condicionantes: string;
   razaoSocial: string;
 } {
-  const numero = r.nrPortaria;
   return {
     origem: "SIGARH",
     orgaoSigla: "IAT",

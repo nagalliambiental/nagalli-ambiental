@@ -45,7 +45,6 @@ export default function NovoClientePage() {
   const router = useRouter();
   const { toast } = useToast();
   const [carregandoCliente, setCarregandoCliente] = useState(false);
-  const [clienteId, setClienteId] = useState<number | null>(null);
   const [buscandoCnpj, setBuscandoCnpj] = useState(false);
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [cnpjDuplicado, setCnpjDuplicado] = useState(false);
@@ -78,7 +77,6 @@ export default function NovoClientePage() {
   });
 
   const [contatos, setContatos] = useState<ContatoTemp[]>([]);
-  const [salvandoContatoIdx, setSalvandoContatoIdx] = useState<number | null>(null);
 
   const CNPJ_MAP: Record<string, keyof ClienteFormData> = {
     razaoSocial: "razaoSocial",
@@ -213,7 +211,6 @@ export default function NovoClientePage() {
         toast("Cliente cadastrado com sucesso", "success");
       }
 
-      setClienteId(novoId);
       setContatos([]);
     } catch {
       toast("Falha ao salvar cliente", "error");
@@ -232,44 +229,6 @@ export default function NovoClientePage() {
 
   function atualizarContatoLinha(key: number, campo: keyof ContatoTemp, valor: string) {
     setContatos((prev) => prev.map((c) => (c.key === key ? { ...c, [campo]: valor } : c)));
-  }
-
-  async function salvarContato(idx: number) {
-    const c = contatos[idx];
-    if (!c.nome.trim()) {
-      toast("Nome do contato e obrigatorio", "error");
-      return;
-    }
-    if (!clienteId) {
-      const contatosAtuais = [...contatos];
-      toast("Contato sera salvo junto com o cliente", "info");
-      return;
-    }
-    setSalvandoContatoIdx(idx);
-    try {
-      const res = await fetch("/api/contatos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nome: c.nome.trim(),
-          assunto: c.assunto.trim() || null,
-          email: c.email.trim() || null,
-          telefone: c.telefone.trim() || null,
-          clienteId,
-        }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        toast(data?.error || "Falha ao salvar contato", "error");
-        return;
-      }
-      toast("Contato salvo", "success");
-      setContatos((prev) => prev.filter((_, i) => i !== idx));
-    } catch {
-      toast("Falha ao salvar contato", "error");
-    } finally {
-      setSalvandoContatoIdx(null);
-    }
   }
 
   const inputCls = "w-full rounded-lg border border-[var(--color-paper-200)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)]";
@@ -615,7 +574,7 @@ export default function NovoClientePage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {contatos.map((c, idx) => (
+              {contatos.map((c) => (
                 <div key={c.key} className="flex items-end gap-2 rounded-lg border border-[var(--color-paper-200)] bg-[var(--color-paper-50)] p-3">
                   <div className="flex-1 min-w-0">
                     <label className={labelCls}>Nome *</label>

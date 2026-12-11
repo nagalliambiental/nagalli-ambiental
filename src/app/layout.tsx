@@ -3,6 +3,7 @@ import { AppChrome } from "@/components/AppChrome";
 import SessionProvider from "@/components/SessionProvider";
 import { ToastProvider } from "@/components/Toast";
 import { SyncStatusBar } from "@/lib/tauri/SyncStatusBar";
+import { ModalFocusManager } from "@/components/ModalFocusManager";
 import BackupAutomatico from "@/components/BackupAutomatico";
 import "./globals.css";
 
@@ -20,6 +21,7 @@ export default function RootLayout({
         <SessionProvider>
           <AppChrome>
             <ToastProvider>
+              <ModalFocusManager />
               {children}
               <BackupAutomatico />
             </ToastProvider>

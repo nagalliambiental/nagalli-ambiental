@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-2 max-w-sm">
+      <div className="fixed bottom-6 right-6 z-[100] flex max-w-sm flex-col gap-2" role="status" aria-live="polite" aria-atomic="true">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             {iconMap[t.type]}
             <p className="flex-1 text-sm text-[var(--color-ink-800)]">{t.message}</p>
-            <button onClick={() => dismiss(t.id)} className="shrink-0 text-[var(--color-ink-400)] hover:text-[var(--color-ink-600)]">
+            <button aria-label="Fechar notifica??o" onClick={() => dismiss(t.id)} className="min-h-6 min-w-6 shrink-0 text-[var(--color-ink-400)] hover:text-[var(--color-ink-600)]">
               <X size={14} />
             </button>
           </div>

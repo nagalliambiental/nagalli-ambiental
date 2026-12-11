@@ -10,6 +10,8 @@
  *   - Desktop app (Tauri)  → invoke to Rust + SQLite
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // ── Detection ───────────────────────────────────────────────────
 
 export function isTauri(): boolean {

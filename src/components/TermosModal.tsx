@@ -39,7 +39,7 @@ export function TermosModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
+    <div role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
       <div className="mx-4 w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl">
         <h2 className="font-display text-lg font-semibold text-[var(--color-ink-900)]">
           Termo de Uso e de Proteção de Dados
