@@ -28,6 +28,7 @@ export default async function TppPage() {
   if (!session?.user) redirect("/login");
 
   const registros = await prisma.autorizacaoTpp.findMany({
+    where: { ativo: true },
     include: {
       cliente: { select: { id: true, apelido: true, razaoSocial: true } },
       empreendimento: { select: { id: true, apelido: true } },

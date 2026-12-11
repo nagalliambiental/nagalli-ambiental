@@ -69,20 +69,30 @@ export async function POST(request: Request) {
     }
 
     const arquivo = formData.get("arquivo") as File | null;
+    const renovarDe = paraNumero(formData.get("renovarDe"));
 
-    const registro = await prisma.autorizacaoTpp.create({
-      data: {
-        numero,
-        clienteId,
-        empreendimentoId: paraNumero(formData.get("empreendimentoId")),
-        dataEmissao,
-        dataValidade,
-        veiculos: paraTexto(formData.get("veiculos")),
-        classesRisco: paraTexto(formData.get("classesRisco")),
-        observacoes: paraTexto(formData.get("observacoes")),
-        arquivo: arquivo ? Buffer.from(await arquivo.arrayBuffer()) : null,
-        arquivoNome: arquivo ? arquivo.name : null,
-      },
+    const registro = await prisma.$transaction(async (tx) => {
+      const novo = await tx.autorizacaoTpp.create({
+        data: {
+          numero,
+          clienteId,
+          empreendimentoId: paraNumero(formData.get("empreendimentoId")),
+          dataEmissao,
+          dataValidade,
+          veiculos: paraTexto(formData.get("veiculos")),
+          classesRisco: paraTexto(formData.get("classesRisco")),
+          observacoes: paraTexto(formData.get("observacoes")),
+          arquivo: arquivo ? Buffer.from(await arquivo.arrayBuffer()) : null,
+          arquivoNome: arquivo ? arquivo.name : null,
+        },
+      });
+
+       if (renovarDe && renovarDe !== novo.id) {
+         await tx.autorizacaoTpp.delete({
+           where: { id: renovarDe },
+         });
+      }
+      return novo;
     });
 
     await logAuditoria(

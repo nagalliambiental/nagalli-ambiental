@@ -202,6 +202,7 @@ export default function TppForm({ modo, tppId, inicial, renovarId }: Props) {
       body.append("dataValidade", form.dataValidade);
       body.append("classesRisco", form.classesRisco.trim());
       body.append("observacoes", form.observacoes.trim());
+      if (modo === "novo" && renovarDe) body.append("renovarDe", String(renovarDe));
       if (file) body.append("arquivo", file);
       if (modo === "editar" && removerArquivo && !file) body.append("removerArquivo", "1");
 
