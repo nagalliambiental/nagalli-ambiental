@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { logAuditoria } from "@/lib/audit";
 import { dataInputParaDate } from "@/lib/format";
+import { ALERTA_RENOVACAO_LICENCA_DIAS } from "@/lib/constants";
 
 
 export async function GET(
@@ -85,7 +86,7 @@ export async function PUT(
   if (body.condicionantes !== undefined) data.condicionantes = body.condicionantes || null;
   if (body.dataProtocolo !== undefined) data.dataProtocolo = body.dataProtocolo ? dataInputParaDate(body.dataProtocolo) : null;
   if (body.dataContato !== undefined) data.dataContato = body.dataContato ? dataInputParaDate(body.dataContato) : null;
-  if (body.alertaDias !== undefined) data.alertaDias = Number(body.alertaDias);
+  if (body.alertaDias !== undefined) data.alertaDias = Number(body.alertaDias) || ALERTA_RENOVACAO_LICENCA_DIAS;
   if (body.status !== undefined) {
     data.status = body.status;
     if (body.status === "encerrado") {

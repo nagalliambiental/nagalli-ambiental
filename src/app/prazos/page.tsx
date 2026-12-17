@@ -12,7 +12,8 @@ export default async function PrazosPage() {
     prisma.exigencia.findMany({
       where: {
         cumprida: false,
-        processo: { renovacaoPendente: false, status: { not: "em_renovacao" } },
+        ativo: true,
+        processo: { ativo: true, renovacaoPendente: false, status: { not: "em_renovacao" } },
       },
       include: {
         processo: {
@@ -31,7 +32,7 @@ export default async function PrazosPage() {
       orderBy: { prazo: "asc" },
     }),
     prisma.processo.findMany({
-      where: { validade: { not: null }, renovacaoPendente: false, status: { not: "em_renovacao" } },
+      where: { ativo: true, validade: { not: null }, renovacaoPendente: false, status: { not: "em_renovacao" } },
       select: {
         id: true,
         numProtocolo: true,

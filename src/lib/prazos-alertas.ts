@@ -1,22 +1,22 @@
 import { prisma } from "@/lib/prisma";
 import { differenceInDays } from "date-fns";
+import {
+  JANELA_EXIGENCIA_DIAS,
+  JANELA_TAREFA_DIAS,
+  JANELA_TPP_DIAS,
+  LIMITE_VENCIDO_DIAS,
+} from "@/lib/prazos-regras";
 
 /** Janela fixa de alerta de TPP (AutorizacaoTpp não tem alertaDias). */
-const JANELA_TPP_DIAS = 30;
-/** Exigências entram no alerta com até 7 dias (mesma regra da página de Prazos). */
-const JANELA_EXIGENCIA_DIAS = 7;
-/** Não notifica itens vencidos há mais de 30 dias (evita inundar o sino na 1ª execução). */
-const LIMITE_VENCIDO_DIAS = 30;
-
 /**
  * Notificação de vencimento é criada UMA única vez por (tipo, mensagem).
  * Diferente do dedupe de notificacoes.ts, vale para notificações já lidas —
  * a mensagem é estável (usa a data, não a contagem de dias), então não repete
  * todo dia enquanto o item estiver na janela de alerta.
  */
-async function jaNotificada(tipo: string, mensagem: string): Promise<boolean> {
+async function jaNotificada(tipo: string, mensagem: string, destinatarioUsuarioId: number | null = null): Promise<boolean> {
   const ja = await prisma.notificacao.findFirst({
-    where: { tipo, mensagem },
+    where: { tipo, mensagem, destinatarioUsuarioId },
     select: { id: true },
   });
   return !!ja;
@@ -55,7 +55,7 @@ export async function gerarAlertasDeVencimento(): Promise<{ criados: number; ver
 
   // --- Licenças (processos com validade) ---
   const processos = await prisma.processo.findMany({
-    where: { validade: { not: null }, renovacaoPendente: false, status: { not: "em_renovacao" } },
+    where: { ativo: true, validade: { not: null }, renovacaoPendente: false, status: { not: "em_renovacao" } },
     select: {
       id: true,
       numProtocolo: true,
@@ -126,7 +126,8 @@ export async function gerarAlertasDeVencimento(): Promise<{ criados: number; ver
   const exigencias = await prisma.exigencia.findMany({
       where: {
         cumprida: false,
-        processo: { renovacaoPendente: false, status: { not: "em_renovacao" } },
+        ativo: true,
+        processo: { ativo: true, renovacaoPendente: false, status: { not: "em_renovacao" } },
       },
     select: {
       id: true,
@@ -153,6 +154,51 @@ export async function gerarAlertasDeVencimento(): Promise<{ criados: number; ver
       mensagem: `Exigência "${descricao}" — processo ${rotulo} ${verbo} ${dataCurta(e.prazo)}`,
       url: `/processos/${e.processo.id}`,
     });
+  }
+
+  // --- Tarefas ---
+  const tarefas = await prisma.tarefa.findMany({
+    where: {
+      ativo: true,
+      status: { not: "concluida" },
+      prazoFinal: { not: null },
+      substatus: null,
+    },
+    select: {
+      id: true,
+      titulo: true,
+      prazoFinal: true,
+      alertaPrazoFinal: true,
+      responsavel: { select: { usuarioId: true, nome: true } },
+      responsaveisAdicionais: { select: { responsavel: { select: { usuarioId: true } } } },
+    },
+  });
+  for (const t of tarefas) {
+    const dias = differenceInDays(t.prazoFinal!, hoje);
+    const janela = Math.max(t.alertaPrazoFinal || JANELA_TAREFA_DIAS, JANELA_TAREFA_DIAS);
+    if (dias > janela || dias < -LIMITE_VENCIDO_DIAS) continue;
+    const destinatarios = new Set<number>();
+    if (t.responsavel.usuarioId) destinatarios.add(t.responsavel.usuarioId);
+    for (const extra of t.responsaveisAdicionais) {
+      if (extra.responsavel.usuarioId) destinatarios.add(extra.responsavel.usuarioId);
+    }
+    const verbo = dias < 0 ? "venceu em" : "vence em";
+    for (const destinatarioUsuarioId of destinatarios) {
+      const mensagem = `Tarefa "${t.titulo}" ${verbo} ${dataCurta(t.prazoFinal!)}`;
+      if (await jaNotificada("vencimento_tarefa", mensagem, destinatarioUsuarioId)) continue;
+      await prisma.notificacao.create({
+        data: {
+          tipo: "vencimento_tarefa",
+          mensagem,
+          url: `/tarefas/${t.id}`,
+          tarefaId: t.id,
+          destinatarioUsuarioId,
+          dataEvento: t.prazoFinal,
+        },
+      });
+      criados++;
+      verificados++;
+    }
   }
 
   return { criados, verificados };

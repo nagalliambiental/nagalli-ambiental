@@ -27,6 +27,7 @@ interface FieldConfig {
   step?: string;
   busca?: boolean;
   minLength?: number;
+  help?: string;
   validate?: (value: string | boolean) => string | null;
 }
 
@@ -338,6 +339,7 @@ export default function EditEntityForm({
                     {f.label}
                     {f.required && <span className="text-red-500 ml-0.5">*</span>}
                   </label>
+                  {f.help && <p className="mb-2 text-xs text-[var(--color-ink-500)]">{f.help}</p>}
                   {f.type === "checkbox" ? (
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input

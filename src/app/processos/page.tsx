@@ -25,6 +25,7 @@ export default async function ProcessosPage({
   if (tab === "encerradas") {
     where.OR = [{ status: "encerrado" }, { renovacaoPendente: true }];
   } else {
+    where.ativo = true;
     if (status === "proximo_vencimento") {
       where.status = { notIn: ["encerrado", "em_renovacao"] };
       where.renovacaoPendente = false;

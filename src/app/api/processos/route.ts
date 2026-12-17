@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAuditoria } from "@/lib/audit";
 import { dataInputParaDate } from "@/lib/format";
+import { ALERTA_RENOVACAO_LICENCA_DIAS } from "@/lib/constants";
 
 export async function GET() {
   const session = await auth();
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
         dadosEmpreendimento: raw.dadosEmpreendimento || null,
         dataProtocolo: raw.dataProtocolo ? dataInputParaDate(raw.dataProtocolo) : null,
         dataContato: raw.dataContato ? dataInputParaDate(raw.dataContato) : null,
-        alertaDias: Number(raw.alertaDias) || 30,
+        alertaDias: Number(raw.alertaDias) || ALERTA_RENOVACAO_LICENCA_DIAS,
       },
     });
 

@@ -297,7 +297,7 @@ export default async function ProcessoDetailPage(props: { params: Promise<{ id: 
                     )}
                     <div className="flex items-center gap-2 text-[var(--color-ink-500)]">
                       <AlertTriangle size={14} />
-                      <span>Alerta: <strong className="font-medium text-[var(--color-ink-900)]">{processo.alertaDias}</strong> dias antes do vencimento</span>
+                       <span>Antecedência para renovação: <strong className="font-medium text-[var(--color-ink-900)]">{processo.alertaDias}</strong> dias antes do vencimento</span>
                     </div>
                     <div className="flex items-center justify-between border-t border-[var(--color-paper-200)] pt-3 text-[var(--color-ink-500)]">
                       <span>Criado em</span>

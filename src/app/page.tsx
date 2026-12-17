@@ -10,6 +10,7 @@ import { format, differenceInDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { getTrimestreAtual, getDiasFimTrimestre } from "@/lib/dmr-parser";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JANELA_TPP_DIAS } from "@/lib/prazos-regras";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard" };
@@ -52,17 +53,17 @@ export default async function DashboardPage() {
     minhasTarefasTotal,
     minhasTarefas,
   ] = await Promise.all([
-    prisma.processo.count(),
+     prisma.processo.count({ where: { ativo: true } }),
     prisma.cliente.count(),
     prisma.empreendimento.count(),
-    prisma.exigencia.count({ where: { cumprida: false, processo: { renovacaoPendente: false, status: { not: "em_renovacao" } } } }),
+     prisma.exigencia.count({ where: { ativo: true, cumprida: false, processo: { ativo: true, renovacaoPendente: false, status: { not: "em_renovacao" } } } }),
     prisma.processo.findMany({
        where: { validade: { not: null }, ativo: true, renovacaoPendente: false, status: { not: "em_renovacao" } },
       include: { empreendimento: { select: { apelido: true } }, orgao: { select: { sigla: true } } },
       orderBy: { validade: "asc" },
     }),
     prisma.exigencia.findMany({
-       where: { cumprida: false, processo: { renovacaoPendente: false, status: { not: "em_renovacao" } } },
+        where: { ativo: true, cumprida: false, processo: { ativo: true, renovacaoPendente: false, status: { not: "em_renovacao" } } },
       include: { processo: { select: { id: true, numProtocolo: true, numLicenca: true, empreendimento: { select: { apelido: true } } } } },
       orderBy: { prazo: "asc" },
     }),
@@ -145,7 +146,7 @@ export default async function DashboardPage() {
   const diasDMR = getDiasFimTrimestre();
   const trimestre = getTrimestreAtual();
   const dmrUrgente = diasDMR <= 20;
-  const tppAlertas = tppsComValidade.filter((t) => differenceInDays(t.dataValidade, hoje) <= 15);
+  const tppAlertas = tppsComValidade.filter((t) => differenceInDays(t.dataValidade, hoje) <= JANELA_TPP_DIAS);
   const tppVencidas = tppAlertas.filter((t) => differenceInDays(t.dataValidade, hoje) < 0).length;
   const tppAVencer = tppAlertas.length - tppVencidas;
   const tppPrecisaAtencao = tppAlertas.length > 0;
@@ -154,6 +155,18 @@ export default async function DashboardPage() {
   const pgrsVencidos = pgrsAlertas.filter((p) => p.validade && differenceInDays(p.validade, hoje) < 0).length;
   const pgrsAVencer = pgrsAlertas.length - pgrsVencidos;
   const pgrsPrecisaAtencao = pgrsAlertas.length > 0;
+  const diasDosPrazos = [
+    ...processosComValidade.filter((p) => p.validade).map((p) => differenceInDays(p.validade!, hoje)),
+    ...exigenciasComPrazo.map((e) => differenceInDays(e.prazo, hoje)),
+    ...tppsComValidade.map((t) => differenceInDays(t.dataValidade, hoje)),
+    ...pgrsComValidade.filter((p) => p.validade).map((p) => differenceInDays(p.validade!, hoje)),
+  ];
+  const resumoPrazos = {
+    vencidos: diasDosPrazos.filter((dias) => dias < 0).length,
+    hoje: diasDosPrazos.filter((dias) => dias === 0).length,
+    proximos7: diasDosPrazos.filter((dias) => dias > 0 && dias <= 7).length,
+    proximos30: diasDosPrazos.filter((dias) => dias > 7 && dias <= 30).length,
+  };
 
   return (
     <>
@@ -175,6 +188,20 @@ export default async function DashboardPage() {
           </div>
         }
       />
+
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { label: "Vencidos", value: resumoPrazos.vencidos, tone: "border-red-200 bg-red-50 text-red-800" },
+          { label: "Vencem hoje", value: resumoPrazos.hoje, tone: "border-amber-200 bg-amber-50 text-amber-800" },
+          { label: "Próximos 7 dias", value: resumoPrazos.proximos7, tone: "border-[var(--color-river-300)] bg-[var(--color-river-100)] text-[var(--color-river-700)]" },
+          { label: "Próximos 30 dias", value: resumoPrazos.proximos30, tone: "border-[var(--color-brand-200)] bg-[var(--color-brand-50)] text-[var(--color-brand-700)]" },
+        ].map((item) => (
+          <Link key={item.label} href="/prazos" className={`focus-ring rounded-[var(--radius-card)] border p-4 transition-brand hover:-translate-y-0.5 ${item.tone}`}>
+            <span className="block text-xs font-semibold">{item.label}</span>
+            <strong className="mt-1 block font-display text-2xl tabular-nums">{item.value}</strong>
+          </Link>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link href="/processos" className="block h-full">

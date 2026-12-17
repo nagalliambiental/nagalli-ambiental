@@ -13,7 +13,10 @@ export default function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const perfil = (session?.user as Record<string, unknown>)?.perfil as string;
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Cadastros"]));
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set([
+    "Cadastros",
+    ...NAV_ITEMS.filter((item) => item.children?.some((child) => pathname?.startsWith(child.href))).map((item) => item.label),
+  ]));
 
   const ehPrivilegiado = perfil === "socio" || perfil === "admin";
 

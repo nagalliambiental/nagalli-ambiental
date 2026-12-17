@@ -6,10 +6,9 @@ import { format, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval, 
 import { ptBR } from "date-fns/locale";
 import Link from "next/link";
 import { abreviarTipoLicenca } from "@/lib/constants";
+import { JANELA_TPP_DIAS } from "@/lib/prazos-regras";
 
 /** Janela de alerta de TPP (AutorizacaoTpp não possui alertaDias). */
-const JANELA_TPP_DIAS = 30;
-
 function normalizar(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
@@ -55,10 +54,22 @@ interface TppPrazo {
   empreendimentoApelido?: string | null;
 }
 
+type FiltroPrazo = "todos" | "vencidos" | "hoje" | "7dias" | "30dias";
+
+function pertenceAoFiltro(data: string, filtro: FiltroPrazo): boolean {
+  if (filtro === "todos") return true;
+  const dias = differenceInDays(new Date(data), new Date());
+  if (filtro === "vencidos") return dias < 0;
+  if (filtro === "hoje") return dias === 0;
+  if (filtro === "7dias") return dias > 0 && dias <= 7;
+  return dias > 7 && dias <= 30;
+}
+
 export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { processos: ProcessoPrazo[]; exigencias: ExigenciaPrazo[]; pgrs?: PgrsPrazo[]; tpps?: TppPrazo[] }) {
   const [view, setView] = useState<"lista" | "calendario">("lista");
   const [periodo, setPeriodo] = useState<"semana" | "mes" | "trimestre" | "semestre" | "ano">("mes");
   const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<FiltroPrazo>("todos");
 
   const processoFiltrados = processos.filter((p) =>
     combina([p.numLicenca || p.numProtocolo, p.numProtocolo, p.tipo, p.orgao.sigla, p.empreendimento.apelido, p.empreendimento.cliente?.apelido].filter(Boolean).join(" "), busca)
@@ -72,6 +83,10 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
   const tppsFiltrados = tpps.filter((t) =>
     combina([t.numero, t.clienteApelido, t.empreendimentoApelido || ""].filter(Boolean).join(" "), busca)
   );
+  const processosPorFiltro = processoFiltrados.filter((p) => pertenceAoFiltro(p.validade, filtro));
+  const exigenciasPorFiltro = exigenciasFiltradas.filter((e) => pertenceAoFiltro(e.prazo, filtro));
+  const pgrsPorFiltro = pgrsFiltrados.filter((p) => pertenceAoFiltro(p.validade, filtro));
+  const tppsPorFiltro = tppsFiltrados.filter((t) => pertenceAoFiltro(t.validade, filtro));
 
   return (
     <div>
@@ -82,12 +97,14 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por número, empreendimento, cliente..."
+            aria-label="Buscar prazos"
             className="focus-ring w-72 rounded-lg border border-[var(--color-paper-200)] bg-white px-9 py-2 text-sm text-[var(--color-ink-900)] placeholder:text-[var(--color-ink-500)]"
           />
           {busca && (
             <button
               type="button"
               onClick={() => setBusca("")}
+              aria-label="Limpar busca"
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--color-ink-500)] hover:text-[var(--color-ink-900)]"
             >
               <X size={14} />
@@ -121,11 +138,30 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
           </select>
         )}
       </div>
+      <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="Filtrar prazos por criticidade">
+        {([
+          ["todos", "Todos"],
+          ["vencidos", "Vencidos"],
+          ["hoje", "Hoje"],
+          ["7dias", "Até 7 dias"],
+          ["30dias", "Até 30 dias"],
+        ] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setFiltro(value)}
+            aria-pressed={filtro === value}
+            className={`focus-ring rounded-full px-3 py-1.5 text-xs font-semibold ${filtro === value ? "bg-[var(--color-ink-900)] text-white" : "border border-[var(--color-paper-200)] text-[var(--color-ink-600)] hover:bg-[var(--color-paper-50)]"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {view === "lista" ? (
-        <ListView processos={processoFiltrados} exigencias={exigenciasFiltradas} pgrs={pgrsFiltrados} tpps={tppsFiltrados} />
+        <ListView processos={processosPorFiltro} exigencias={exigenciasPorFiltro} pgrs={pgrsPorFiltro} tpps={tppsPorFiltro} />
       ) : (
-        <CalendarView processos={processoFiltrados} exigencias={exigenciasFiltradas} pgrs={pgrsFiltrados} tpps={tppsFiltrados} periodo={periodo} />
+        <CalendarView processos={processosPorFiltro} exigencias={exigenciasPorFiltro} pgrs={pgrsPorFiltro} tpps={tppsPorFiltro} periodo={periodo} />
       )}
     </div>
   );
@@ -326,7 +362,7 @@ function CalendarView({ processos, exigencias, pgrs, tpps, periodo }: { processo
   const now = new Date();
   const [referencia, setReferencia] = useState(() => startOfMonth(now));
   const inicio = periodo === "semana"
-    ? startOfWeek(referencia, { weekStartsOn: 0 })
+      ? startOfWeek(referencia, { weekStartsOn: 1 })
     : periodo === "mes"
       ? startOfMonth(referencia)
       : periodo === "trimestre"
@@ -335,7 +371,7 @@ function CalendarView({ processos, exigencias, pgrs, tpps, periodo }: { processo
           ? startOfMonth(new Date(referencia.getFullYear(), referencia.getMonth() < 6 ? 0 : 6, 1))
           : startOfYear(referencia);
   const fim = periodo === "semana"
-    ? endOfWeek(referencia, { weekStartsOn: 0 })
+      ? endOfWeek(referencia, { weekStartsOn: 1 })
     : periodo === "mes"
       ? endOfMonth(referencia)
       : periodo === "trimestre"
@@ -343,28 +379,28 @@ function CalendarView({ processos, exigencias, pgrs, tpps, periodo }: { processo
         : periodo === "semestre"
           ? endOfMonth(addMonths(inicio, 5))
           : endOfYear(referencia);
-  const days = eachDayOfInterval({ start: startOfWeek(inicio, { weekStartsOn: 0 }), end: endOfWeek(fim, { weekStartsOn: 0 }) });
+  const days = eachDayOfInterval({ start: startOfWeek(inicio, { weekStartsOn: 1 }), end: endOfWeek(fim, { weekStartsOn: 1 }) });
   const meses = eachMonthOfInterval({ start: inicio, end: fim });
   const allEvents = [
     ...processos.map((p) => ({ date: new Date(p.validade), label: `Lic: ${p.numLicenca || p.numProtocolo}`, href: `/processos/${p.id}`, vencido: differenceInDays(new Date(p.validade), now) < 0 })),
     ...exigencias.map((e) => ({ date: new Date(e.prazo), label: `Exig: ${e.descricao.substring(0, 30)}`, href: `/processos/${e.processo.id}`, vencido: differenceInDays(new Date(e.prazo), now) < 0 })),
     ...pgrs.map((p) => ({ date: new Date(p.validade), label: `PGRS: ${p.empreendimento.apelido}`, href: `/pgrs/${p.id}`, vencido: differenceInDays(new Date(p.validade), now) < 0 })),
-    ...tpps.map((t) => ({ date: new Date(t.validade), label: `TPP: ${t.numero}`, href: "/tpp", vencido: differenceInDays(new Date(t.validade), now) < 0 })),
+     ...tpps.map((t) => ({ date: new Date(t.validade), label: `TPP: ${t.numero}`, href: `/tpp/${t.id}`, vencido: differenceInDays(new Date(t.validade), now) < 0 })),
   ];
   const eventos = (d: Date) => allEvents.filter((e) => isSameDay(e.date, d));
   const eventosMes = (d: Date) => allEvents.filter((e) => isSameMonth(e.date, d));
   const deslocar = (valor: number) => setReferencia((r) => periodo === "semana" ? addWeeks(r, valor) : periodo === "ano" ? addYears(r, valor) : addMonths(r, valor * (periodo === "trimestre" ? 3 : periodo === "semestre" ? 6 : 1)));
   const titulo = periodo === "semana" ? `${format(inicio, "dd/MM")} – ${format(fim, "dd/MM/yyyy")}` : periodo === "mes" ? format(referencia, "MMMM 'de' yyyy", { locale: ptBR }) : periodo === "trimestre" ? `${Math.floor(inicio.getMonth() / 3) + 1}º trimestre de ${inicio.getFullYear()}` : periodo === "semestre" ? `${inicio.getMonth() === 0 ? "1º" : "2º"} semestre de ${inicio.getFullYear()}` : String(inicio.getFullYear());
-  const dayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+   const dayNames = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
   return (
-    <div className="shadow-card rounded-[var(--radius-card)] border border-[var(--color-paper-200)] bg-white p-5">
+     <div className="shadow-card overflow-x-auto rounded-[var(--radius-card)] border border-[var(--color-paper-200)] bg-white p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <button type="button" onClick={() => deslocar(-1)} className="focus-ring rounded-lg border border-[var(--color-paper-200)] px-3 py-1.5 text-sm hover:bg-[var(--color-paper-100)]"><ChevronLeft size={16} /></button>
+        <button type="button" onClick={() => deslocar(-1)} aria-label="Período anterior" className="focus-ring rounded-lg border border-[var(--color-paper-200)] px-3 py-1.5 text-sm hover:bg-[var(--color-paper-100)]"><ChevronLeft size={16} /></button>
         <h2 className="font-display text-base font-semibold capitalize">{titulo}</h2>
         <div className="flex items-center gap-2">
           {(inicio > now || fim < now) && <button type="button" onClick={() => setReferencia(startOfMonth(now))} className="focus-ring rounded-lg border border-[var(--color-paper-200)] px-3 py-1.5 text-sm hover:bg-[var(--color-paper-100)]">Hoje</button>}
-          <button type="button" onClick={() => deslocar(1)} className="focus-ring rounded-lg border border-[var(--color-paper-200)] px-3 py-1.5 text-sm hover:bg-[var(--color-paper-100)]"><ChevronRight size={16} /></button>
+          <button type="button" onClick={() => deslocar(1)} aria-label="Próximo período" className="focus-ring rounded-lg border border-[var(--color-paper-200)] px-3 py-1.5 text-sm hover:bg-[var(--color-paper-100)]"><ChevronRight size={16} /></button>
         </div>
       </div>
 
@@ -380,7 +416,7 @@ function CalendarView({ processos, exigencias, pgrs, tpps, periodo }: { processo
           {meses.map((mes) => {
             const inicioMes = startOfMonth(mes);
             const fimMes = endOfMonth(mes);
-            const diasMes = eachDayOfInterval({ start: startOfWeek(inicioMes, { weekStartsOn: 0 }), end: endOfWeek(fimMes, { weekStartsOn: 0 }) });
+             const diasMes = eachDayOfInterval({ start: startOfWeek(inicioMes, { weekStartsOn: 1 }), end: endOfWeek(fimMes, { weekStartsOn: 1 }) });
             return (
               <div key={mes.toISOString()}>
                 <h3 className="mb-2 border-b border-[var(--color-paper-200)] pb-2 font-display text-sm font-semibold capitalize text-[var(--color-ink-800)]">

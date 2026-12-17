@@ -16,6 +16,9 @@ export const STATUS_PROCESSO = {
   CANCELADO: "cancelado",
 } as const;
 
+/** Antecedência padrão para protocolar a renovação de uma licença. */
+export const ALERTA_RENOVACAO_LICENCA_DIAS = 180;
+
 export type StatusProcesso = (typeof STATUS_PROCESSO)[keyof typeof STATUS_PROCESSO];
 
 export const STATUS_PAGAMENTO = {

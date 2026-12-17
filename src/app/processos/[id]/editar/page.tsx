@@ -50,7 +50,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
         { name: "validade", label: "Validade", type: "date" },
         { name: "dataProtocolo", label: "Data Protocolo", type: "date" },
         { name: "dataContato", label: "Data Contato", type: "date" },
-        { name: "alertaDias", label: "Alerta (dias)", type: "number" },
+        { name: "alertaDias", label: "Antecedência para renovação (dias)", type: "number", help: "Ex.: 180 = avisar 180 dias antes do vencimento para protocolar a renovação." },
         { name: "condicionantes", label: "Condicionantes", type: "textarea", upload: true },
         { name: "observacoes", label: "Observações", type: "textarea" },
       ]}

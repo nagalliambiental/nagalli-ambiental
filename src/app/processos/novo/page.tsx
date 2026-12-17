@@ -6,6 +6,7 @@ import { Topbar } from "@/components/Topbar";
 import { SelecaoBusca } from "@/components/SelecaoBusca";
 import { FolderKanban, Upload, Loader2, CheckCircle2, Search, Leaf } from "lucide-react";
 import { dataInputParaDate } from "@/lib/format";
+import { ALERTA_RENOVACAO_LICENCA_DIAS } from "@/lib/constants";
 
 const TIPOS = [
   "Licença Ambiental Simplificada",
@@ -79,7 +80,7 @@ export default function NovoProcessoPage() {
     validade: "",
     dataProtocolo: "",
     dataContato: "",
-    alertaDias: "30",
+    alertaDias: String(ALERTA_RENOVACAO_LICENCA_DIAS),
     condicionantes: "",
     dadosEmpreendimento: "",
     empreendimentoId: "",
@@ -406,7 +407,7 @@ export default function NovoProcessoPage() {
         validade: form.validade ? dataInputParaDate(form.validade)?.toISOString() : undefined,
         dataProtocolo: form.dataProtocolo ? dataInputParaDate(form.dataProtocolo)?.toISOString() : undefined,
         dataContato: form.dataContato ? dataInputParaDate(form.dataContato)?.toISOString() : undefined,
-        alertaDias: Number(form.alertaDias) || 30,
+        alertaDias: Number(form.alertaDias) || ALERTA_RENOVACAO_LICENCA_DIAS,
         condicionantes: form.condicionantes || undefined,
         dadosEmpreendimento: form.dadosEmpreendimento || undefined,
         empreendimentoId: Number(form.empreendimentoId),
@@ -592,8 +593,9 @@ export default function NovoProcessoPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-[var(--color-ink-700)] mb-1">Alerta (dias antes do vencimento)</label>
-                <input type="number" min={1} value={form.alertaDias} onChange={(e) => setField("alertaDias", e.target.value)} className="w-full rounded-lg border border-[var(--color-paper-200)] bg-white px-3 py-2 text-sm text-[var(--color-ink-900)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)]" />
+                 <label className="block text-sm font-medium text-[var(--color-ink-700)] mb-1">Antecedência para renovação (dias)</label>
+                 <input type="number" min={1} value={form.alertaDias} onChange={(e) => setField("alertaDias", e.target.value)} className="w-full rounded-lg border border-[var(--color-paper-200)] bg-white px-3 py-2 text-sm text-[var(--color-ink-900)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)]" aria-describedby="alerta-renovacao-ajuda" />
+                 <p id="alerta-renovacao-ajuda" className="mt-1 text-xs text-[var(--color-ink-500)]">Ex.: 180 = avisar 180 dias antes do vencimento para protocolar a renovação.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-[var(--color-ink-700)] mb-1">Responsável Técnico</label>
