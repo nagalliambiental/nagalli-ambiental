@@ -53,17 +53,17 @@ export default async function DashboardPage() {
     minhasTarefasTotal,
     minhasTarefas,
   ] = await Promise.all([
-     prisma.processo.count({ where: { ativo: true, status: { not: "encerrado" } } }),
+     prisma.processo.count({ where: { ativo: true, status: { notIn: ["encerrado", "em_renovacao"] } } }),
     prisma.cliente.count(),
     prisma.empreendimento.count(),
-     prisma.exigencia.count({ where: { ativo: true, cumprida: false, processo: { ativo: true, status: { not: "encerrado" } } } }),
+     prisma.exigencia.count({ where: { ativo: true, cumprida: false, processo: { ativo: true, status: { notIn: ["encerrado", "em_renovacao"] } } } }),
     prisma.processo.findMany({
-        where: { validade: { not: null }, ativo: true, status: { not: "encerrado" } },
+        where: { validade: { not: null }, ativo: true, status: { notIn: ["encerrado", "em_renovacao"] } },
       include: { empreendimento: { select: { apelido: true } }, orgao: { select: { sigla: true } } },
       orderBy: { validade: "asc" },
     }),
     prisma.exigencia.findMany({
-        where: { ativo: true, cumprida: false, processo: { ativo: true, status: { not: "encerrado" } } },
+        where: { ativo: true, cumprida: false, processo: { ativo: true, status: { notIn: ["encerrado", "em_renovacao"] } } },
       include: { processo: { select: { id: true, numProtocolo: true, numLicenca: true, empreendimento: { select: { apelido: true } } } } },
       orderBy: { prazo: "asc" },
     }),
