@@ -76,6 +76,17 @@ function pertenceAoFiltro(data: string, filtro: FiltroPrazo, antecedenciaDias: n
   return dias > 7 && dias <= 30;
 }
 
+function prioridadePrazo(data: Date, alertaDias: number): number {
+  return differenceInDays(data, new Date()) <= alertaDias ? 0 : 1;
+}
+
+function ordenarPorPrioridade<T>(items: T[], getData: (item: T) => Date, getAlertaDias: (item: T) => number): T[] {
+  return [...items].sort((a, b) => {
+    const prioridade = prioridadePrazo(getData(a), getAlertaDias(a)) - prioridadePrazo(getData(b), getAlertaDias(b));
+    return prioridade || getData(a).getTime() - getData(b).getTime();
+  });
+}
+
 export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { processos: ProcessoPrazo[]; exigencias: ExigenciaPrazo[]; pgrs?: PgrsPrazo[]; tpps?: TppPrazo[] }) {
   const [view, setView] = useState<"lista" | "calendario">("lista");
   const [periodo, setPeriodo] = useState<"semana" | "mes" | "trimestre" | "semestre" | "ano">("mes");
@@ -217,6 +228,10 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
 
 function ListView({ processos, exigencias, pgrs, tpps, referencia }: { processos: ProcessoPrazo[]; exigencias: ExigenciaPrazo[]; pgrs: PgrsPrazo[]; tpps: TppPrazo[]; referencia: ReferenciaPrazo }) {
   const now = new Date();
+  const processosOrdenados = ordenarPorPrioridade(processos, (p) => dataDeReferencia(p.validade, p.alertaDias, referencia), (p) => p.alertaDias);
+  const exigenciasOrdenadas = ordenarPorPrioridade(exigencias, (e) => new Date(e.prazo), (e) => e.antecedenciaDias);
+  const pgrsOrdenados = ordenarPorPrioridade(pgrs, (p) => new Date(p.validade), (p) => p.alertaDias);
+  const tppsOrdenados = ordenarPorPrioridade(tpps, (t) => new Date(t.validade), () => JANELA_TPP_DIAS);
 
   return (
     <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
@@ -227,7 +242,7 @@ function ListView({ processos, exigencias, pgrs, tpps, referencia }: { processos
         </h2>
         {processos.length > 0 ? (
           <div className="grid gap-3">
-            {processos.map((p) => {
+            {processosOrdenados.map((p) => {
               const validade = dataDeReferencia(p.validade, p.alertaDias, referencia);
               const diasRestantes = differenceInDays(validade, now);
               const isVencido = diasRestantes < 0;
@@ -269,7 +284,7 @@ function ListView({ processos, exigencias, pgrs, tpps, referencia }: { processos
 
         {exigencias.length > 0 ? (
           <div className="grid gap-4">
-            {exigencias.map((e) => {
+            {exigenciasOrdenadas.map((e) => {
               const prazo = dataDeReferencia(e.prazo, e.antecedenciaDias, "vencimento");
               const diasRestantes = differenceInDays(prazo, now);
               const isVencido = diasRestantes < 0;
@@ -320,7 +335,7 @@ function ListView({ processos, exigencias, pgrs, tpps, referencia }: { processos
         </h2>
         {pgrs.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {pgrs.map((p) => {
+            {pgrsOrdenados.map((p) => {
               const validade = dataDeReferencia(p.validade, p.alertaDias, "vencimento");
               const diasRestantes = differenceInDays(validade, now);
               const isVencido = diasRestantes < 0;
@@ -364,7 +379,7 @@ function ListView({ processos, exigencias, pgrs, tpps, referencia }: { processos
         </h2>
         {tpps.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {tpps.map((t) => {
+            {tppsOrdenados.map((t) => {
               const validade = dataDeReferencia(t.validade, JANELA_TPP_DIAS, "vencimento");
               const diasRestantes = differenceInDays(validade, now);
               const isVencido = diasRestantes < 0;
