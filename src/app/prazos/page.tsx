@@ -13,7 +13,7 @@ export default async function PrazosPage() {
       where: {
         cumprida: false,
         ativo: true,
-         processo: { ativo: true },
+         processo: { ativo: true, status: { not: "encerrado" } },
       },
       include: {
         processo: {
@@ -32,7 +32,7 @@ export default async function PrazosPage() {
       orderBy: { prazo: "asc" },
     }),
     prisma.processo.findMany({
-      where: { ativo: true, validade: { not: null } },
+      where: { ativo: true, validade: { not: null }, status: { not: "encerrado" } },
       select: {
         id: true,
         numProtocolo: true,
