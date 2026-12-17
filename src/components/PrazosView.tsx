@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { List, Calendar as CalendarIcon, ChevronLeft, ChevronRight, ShieldCheck, Truck, Search, X } from "lucide-react";
-import { format, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval, eachMonthOfInterval, isSameDay, isSameMonth, addMonths, addWeeks, addYears, startOfWeek, endOfWeek, startOfYear, endOfYear } from "date-fns";
+import { format, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval, eachMonthOfInterval, isSameDay, isSameMonth, addMonths, addWeeks, addYears, startOfWeek, endOfWeek, startOfYear, endOfYear, subDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import Link from "next/link";
 import { abreviarTipoLicenca } from "@/lib/constants";
@@ -35,6 +35,7 @@ interface ExigenciaPrazo {
   id: number;
   descricao: string;
   prazo: string;
+  antecedenciaDias: number;
   processo: { id: number; numProtocolo: string; numLicenca?: string | null; tipo: string; orgao: { sigla: string }; empreendimento: { apelido: string; cliente: { apelido: string } } };
 }
 
@@ -55,10 +56,20 @@ interface TppPrazo {
 }
 
 type FiltroPrazo = "todos" | "vencidos" | "hoje" | "7dias" | "30dias";
+type ReferenciaPrazo = "vencimento" | "inicio_protocolo";
 
-function pertenceAoFiltro(data: string, filtro: FiltroPrazo): boolean {
+function dataDeReferencia(data: string, antecedenciaDias: number, referencia: ReferenciaPrazo): Date {
+  const vencimento = new Date(data);
+  return referencia === "inicio_protocolo" ? subDays(vencimento, antecedenciaDias) : vencimento;
+}
+
+function pertenceAoFiltro(data: string, filtro: FiltroPrazo, antecedenciaDias: number, referencia: ReferenciaPrazo, de: string, ate: string): boolean {
+  const dataReferencia = dataDeReferencia(data, antecedenciaDias, referencia);
+  const dia = format(dataReferencia, "yyyy-MM-dd");
+  if (de && dia < de) return false;
+  if (ate && dia > ate) return false;
   if (filtro === "todos") return true;
-  const dias = differenceInDays(new Date(data), new Date());
+  const dias = differenceInDays(dataReferencia, new Date());
   if (filtro === "vencidos") return dias < 0;
   if (filtro === "hoje") return dias === 0;
   if (filtro === "7dias") return dias > 0 && dias <= 7;
@@ -70,6 +81,9 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
   const [periodo, setPeriodo] = useState<"semana" | "mes" | "trimestre" | "semestre" | "ano">("mes");
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroPrazo>("todos");
+  const [referencia, setReferencia] = useState<ReferenciaPrazo>("vencimento");
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
 
   const processoFiltrados = processos.filter((p) =>
     combina([p.numLicenca || p.numProtocolo, p.numProtocolo, p.tipo, p.orgao.sigla, p.empreendimento.apelido, p.empreendimento.cliente?.apelido].filter(Boolean).join(" "), busca)
@@ -83,10 +97,10 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
   const tppsFiltrados = tpps.filter((t) =>
     combina([t.numero, t.clienteApelido, t.empreendimentoApelido || ""].filter(Boolean).join(" "), busca)
   );
-  const processosPorFiltro = processoFiltrados.filter((p) => pertenceAoFiltro(p.validade, filtro));
-  const exigenciasPorFiltro = exigenciasFiltradas.filter((e) => pertenceAoFiltro(e.prazo, filtro));
-  const pgrsPorFiltro = pgrsFiltrados.filter((p) => pertenceAoFiltro(p.validade, filtro));
-  const tppsPorFiltro = tppsFiltrados.filter((t) => pertenceAoFiltro(t.validade, filtro));
+  const processosPorFiltro = processoFiltrados.filter((p) => pertenceAoFiltro(p.validade, filtro, p.alertaDias, referencia, de, ate));
+  const exigenciasPorFiltro = exigenciasFiltradas.filter((e) => pertenceAoFiltro(e.prazo, filtro, e.antecedenciaDias, referencia, de, ate));
+  const pgrsPorFiltro = pgrsFiltrados.filter((p) => pertenceAoFiltro(p.validade, filtro, p.alertaDias, referencia, de, ate));
+  const tppsPorFiltro = tppsFiltrados.filter((t) => pertenceAoFiltro(t.validade, filtro, JANELA_TPP_DIAS, referencia, de, ate));
 
   return (
     <div>
@@ -157,17 +171,39 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
           </button>
         ))}
       </div>
+      <div className="mb-5 grid gap-3 rounded-lg border border-[var(--color-paper-200)] bg-[var(--color-paper-50)] p-3 sm:grid-cols-[minmax(190px,220px)_minmax(150px,180px)_minmax(150px,180px)_1fr] sm:items-end">
+        <label className="text-xs font-semibold text-[var(--color-ink-700)]">
+          Período baseado em
+          <select value={referencia} onChange={(e) => setReferencia(e.target.value as ReferenciaPrazo)} className="input-field mt-1 text-sm">
+            <option value="vencimento">Vencimento</option>
+            <option value="inicio_protocolo">Início do protocolo</option>
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-[var(--color-ink-700)]">
+          De
+          <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="input-field mt-1 text-sm" />
+        </label>
+        <label className="text-xs font-semibold text-[var(--color-ink-700)]">
+          Até
+          <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="input-field mt-1 text-sm" />
+        </label>
+        <p className="text-xs leading-relaxed text-[var(--color-ink-500)]">
+          {referencia === "inicio_protocolo"
+            ? "Mostrando a data em que cada item deve entrar em protocolo, usando a antecedência cadastrada."
+            : "Mostrando a data de vencimento dos itens."}
+        </p>
+      </div>
 
       {view === "lista" ? (
-        <ListView processos={processosPorFiltro} exigencias={exigenciasPorFiltro} pgrs={pgrsPorFiltro} tpps={tppsPorFiltro} />
+        <ListView processos={processosPorFiltro} exigencias={exigenciasPorFiltro} pgrs={pgrsPorFiltro} tpps={tppsPorFiltro} referencia={referencia} />
       ) : (
-        <CalendarView processos={processosPorFiltro} exigencias={exigenciasPorFiltro} pgrs={pgrsPorFiltro} tpps={tppsPorFiltro} periodo={periodo} />
+        <CalendarView processos={processosPorFiltro} exigencias={exigenciasPorFiltro} pgrs={pgrsPorFiltro} tpps={tppsPorFiltro} periodo={periodo} referenciaData={referencia} />
       )}
     </div>
   );
 }
 
-function ListView({ processos, exigencias, pgrs, tpps }: { processos: ProcessoPrazo[]; exigencias: ExigenciaPrazo[]; pgrs: PgrsPrazo[]; tpps: TppPrazo[] }) {
+function ListView({ processos, exigencias, pgrs, tpps, referencia }: { processos: ProcessoPrazo[]; exigencias: ExigenciaPrazo[]; pgrs: PgrsPrazo[]; tpps: TppPrazo[]; referencia: ReferenciaPrazo }) {
   const now = new Date();
 
   return (
@@ -180,7 +216,7 @@ function ListView({ processos, exigencias, pgrs, tpps }: { processos: ProcessoPr
         {processos.length > 0 ? (
           <div className="grid gap-3">
             {processos.map((p) => {
-              const validade = new Date(p.validade);
+              const validade = dataDeReferencia(p.validade, p.alertaDias, referencia);
               const diasRestantes = differenceInDays(validade, now);
               const isVencido = diasRestantes < 0;
               const isAlert = !isVencido && diasRestantes <= p.alertaDias;
@@ -222,7 +258,7 @@ function ListView({ processos, exigencias, pgrs, tpps }: { processos: ProcessoPr
         {exigencias.length > 0 ? (
           <div className="grid gap-4">
             {exigencias.map((e) => {
-              const prazo = new Date(e.prazo);
+              const prazo = dataDeReferencia(e.prazo, e.antecedenciaDias, referencia);
               const diasRestantes = differenceInDays(prazo, now);
               const isVencido = diasRestantes < 0;
               const isUrgente = diasRestantes >= 0 && diasRestantes <= 7;
@@ -273,7 +309,7 @@ function ListView({ processos, exigencias, pgrs, tpps }: { processos: ProcessoPr
         {pgrs.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {pgrs.map((p) => {
-              const validade = new Date(p.validade);
+              const validade = dataDeReferencia(p.validade, p.alertaDias, referencia);
               const diasRestantes = differenceInDays(validade, now);
               const isVencido = diasRestantes < 0;
               const isAlert = !isVencido && diasRestantes <= p.alertaDias;
@@ -317,7 +353,7 @@ function ListView({ processos, exigencias, pgrs, tpps }: { processos: ProcessoPr
         {tpps.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {tpps.map((t) => {
-              const validade = new Date(t.validade);
+              const validade = dataDeReferencia(t.validade, JANELA_TPP_DIAS, referencia);
               const diasRestantes = differenceInDays(validade, now);
               const isVencido = diasRestantes < 0;
               const isAlert = !isVencido && diasRestantes <= JANELA_TPP_DIAS;
@@ -358,7 +394,7 @@ function ListView({ processos, exigencias, pgrs, tpps }: { processos: ProcessoPr
   );
 }
 
-function CalendarView({ processos, exigencias, pgrs, tpps, periodo }: { processos: ProcessoPrazo[]; exigencias: ExigenciaPrazo[]; pgrs: PgrsPrazo[]; tpps: TppPrazo[]; periodo: "semana" | "mes" | "trimestre" | "semestre" | "ano" }) {
+function CalendarView({ processos, exigencias, pgrs, tpps, periodo, referenciaData }: { processos: ProcessoPrazo[]; exigencias: ExigenciaPrazo[]; pgrs: PgrsPrazo[]; tpps: TppPrazo[]; periodo: "semana" | "mes" | "trimestre" | "semestre" | "ano"; referenciaData: ReferenciaPrazo }) {
   const now = new Date();
   const [referencia, setReferencia] = useState(() => startOfMonth(now));
   const inicio = periodo === "semana"
@@ -382,10 +418,10 @@ function CalendarView({ processos, exigencias, pgrs, tpps, periodo }: { processo
   const days = eachDayOfInterval({ start: startOfWeek(inicio, { weekStartsOn: 1 }), end: endOfWeek(fim, { weekStartsOn: 1 }) });
   const meses = eachMonthOfInterval({ start: inicio, end: fim });
   const allEvents = [
-    ...processos.map((p) => ({ date: new Date(p.validade), label: `Lic: ${p.numLicenca || p.numProtocolo}`, href: `/processos/${p.id}`, vencido: differenceInDays(new Date(p.validade), now) < 0 })),
-    ...exigencias.map((e) => ({ date: new Date(e.prazo), label: `Exig: ${e.descricao.substring(0, 30)}`, href: `/processos/${e.processo.id}`, vencido: differenceInDays(new Date(e.prazo), now) < 0 })),
-    ...pgrs.map((p) => ({ date: new Date(p.validade), label: `PGRS: ${p.empreendimento.apelido}`, href: `/pgrs/${p.id}`, vencido: differenceInDays(new Date(p.validade), now) < 0 })),
-     ...tpps.map((t) => ({ date: new Date(t.validade), label: `TPP: ${t.numero}`, href: `/tpp/${t.id}`, vencido: differenceInDays(new Date(t.validade), now) < 0 })),
+     ...processos.map((p) => ({ date: dataDeReferencia(p.validade, p.alertaDias, referenciaData), label: `Lic: ${p.numLicenca || p.numProtocolo}`, href: `/processos/${p.id}`, vencido: differenceInDays(dataDeReferencia(p.validade, p.alertaDias, referenciaData), now) < 0 })),
+     ...exigencias.map((e) => ({ date: dataDeReferencia(e.prazo, e.antecedenciaDias, referenciaData), label: `Exig: ${e.descricao.substring(0, 30)}`, href: `/processos/${e.processo.id}`, vencido: differenceInDays(dataDeReferencia(e.prazo, e.antecedenciaDias, referenciaData), now) < 0 })),
+     ...pgrs.map((p) => ({ date: dataDeReferencia(p.validade, p.alertaDias, referenciaData), label: `PGRS: ${p.empreendimento.apelido}`, href: `/pgrs/${p.id}`, vencido: differenceInDays(dataDeReferencia(p.validade, p.alertaDias, referenciaData), now) < 0 })),
+     ...tpps.map((t) => ({ date: dataDeReferencia(t.validade, JANELA_TPP_DIAS, referenciaData), label: `TPP: ${t.numero}`, href: `/tpp/${t.id}`, vencido: differenceInDays(dataDeReferencia(t.validade, JANELA_TPP_DIAS, referenciaData), now) < 0 })),
   ];
   const eventos = (d: Date) => allEvents.filter((e) => isSameDay(e.date, d));
   const eventosMes = (d: Date) => allEvents.filter((e) => isSameMonth(e.date, d));

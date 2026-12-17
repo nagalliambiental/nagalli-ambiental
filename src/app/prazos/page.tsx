@@ -85,9 +85,10 @@ export default async function PrazosPage() {
           empreendimento: p.empreendimento,
         }))}
         exigencias={exigencias.map((e) => ({
-          id: e.id,
-          descricao: e.descricao,
-          prazo: e.prazo.toISOString(),
+            id: e.id,
+            descricao: e.descricao,
+            prazo: e.prazo.toISOString(),
+            antecedenciaDias: e.antecedenciaDias,
           processo: {
             id: e.processo.id,
             numProtocolo: e.processo.numProtocolo,
