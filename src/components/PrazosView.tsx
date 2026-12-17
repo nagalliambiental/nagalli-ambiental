@@ -178,13 +178,25 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
         ))}
       </div>
       <div className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border border-[var(--color-paper-200)] bg-[var(--color-paper-50)] px-3 py-2">
-        <label className="text-[11px] font-semibold text-[var(--color-ink-700)]">
+        <div className="text-[11px] font-semibold text-[var(--color-ink-700)]">
           Referência
-          <select value={referencia} onChange={(e) => setReferencia(e.target.value as ReferenciaPrazo)} className="input-field mt-0.5 min-w-44 py-1.5 text-xs">
-            <option value="vencimento">Vencimento</option>
-            <option value="inicio_protocolo">Início do protocolo da licença</option>
-          </select>
-        </label>
+          <div className="mt-0.5 flex h-8 overflow-hidden rounded-lg border border-[var(--color-paper-200)] bg-white">
+            {([
+              ["vencimento", "Vencimento"],
+              ["inicio_protocolo", "Iniciar protocolo"],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={referencia === value}
+                onClick={() => setReferencia(value)}
+                className={`px-3 text-xs font-semibold transition-colors ${referencia === value ? "bg-[var(--color-brand-500)] text-white" : "text-[var(--color-ink-600)] hover:bg-[var(--color-paper-50)]"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="text-[11px] font-semibold text-[var(--color-ink-700)]">
           De
           <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="input-field mt-0.5 py-1.5 text-xs" />
@@ -195,7 +207,7 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
         </label>
         <p className="max-w-md pb-1 text-[11px] text-[var(--color-ink-500)]">
           {referencia === "inicio_protocolo"
-            ? "Licenças apenas · usa a antecedência cadastrada."
+            ? "Licenças apenas · calcula a data usando a antecedência cadastrada."
             : "Filtre por um período personalizado."}
         </p>
       </div>
