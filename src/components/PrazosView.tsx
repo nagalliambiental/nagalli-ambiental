@@ -98,9 +98,15 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
     combina([t.numero, t.clienteApelido, t.empreendimentoApelido || ""].filter(Boolean).join(" "), busca)
   );
   const processosPorFiltro = processoFiltrados.filter((p) => pertenceAoFiltro(p.validade, filtro, p.alertaDias, referencia, de, ate));
-  const exigenciasPorFiltro = exigenciasFiltradas.filter((e) => pertenceAoFiltro(e.prazo, filtro, e.antecedenciaDias, referencia, de, ate));
-  const pgrsPorFiltro = pgrsFiltrados.filter((p) => pertenceAoFiltro(p.validade, filtro, p.alertaDias, referencia, de, ate));
-  const tppsPorFiltro = tppsFiltrados.filter((t) => pertenceAoFiltro(t.validade, filtro, JANELA_TPP_DIAS, referencia, de, ate));
+  const exigenciasPorFiltro = referencia === "inicio_protocolo"
+    ? []
+    : exigenciasFiltradas.filter((e) => pertenceAoFiltro(e.prazo, filtro, e.antecedenciaDias, "vencimento", de, ate));
+  const pgrsPorFiltro = referencia === "inicio_protocolo"
+    ? []
+    : pgrsFiltrados.filter((p) => pertenceAoFiltro(p.validade, filtro, p.alertaDias, "vencimento", de, ate));
+  const tppsPorFiltro = referencia === "inicio_protocolo"
+    ? []
+    : tppsFiltrados.filter((t) => pertenceAoFiltro(t.validade, filtro, JANELA_TPP_DIAS, "vencimento", de, ate));
 
   return (
     <div>
@@ -171,26 +177,26 @@ export function PrazosView({ processos, exigencias, pgrs = [], tpps = [] }: { pr
           </button>
         ))}
       </div>
-      <div className="mb-5 grid gap-3 rounded-lg border border-[var(--color-paper-200)] bg-[var(--color-paper-50)] p-3 sm:grid-cols-[minmax(190px,220px)_minmax(150px,180px)_minmax(150px,180px)_1fr] sm:items-end">
-        <label className="text-xs font-semibold text-[var(--color-ink-700)]">
-          Período baseado em
-          <select value={referencia} onChange={(e) => setReferencia(e.target.value as ReferenciaPrazo)} className="input-field mt-1 text-sm">
+      <div className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border border-[var(--color-paper-200)] bg-[var(--color-paper-50)] px-3 py-2">
+        <label className="text-[11px] font-semibold text-[var(--color-ink-700)]">
+          Referência
+          <select value={referencia} onChange={(e) => setReferencia(e.target.value as ReferenciaPrazo)} className="input-field mt-0.5 min-w-44 py-1.5 text-xs">
             <option value="vencimento">Vencimento</option>
-            <option value="inicio_protocolo">Início do protocolo</option>
+            <option value="inicio_protocolo">Início do protocolo da licença</option>
           </select>
         </label>
-        <label className="text-xs font-semibold text-[var(--color-ink-700)]">
+        <label className="text-[11px] font-semibold text-[var(--color-ink-700)]">
           De
-          <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="input-field mt-1 text-sm" />
+          <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="input-field mt-0.5 py-1.5 text-xs" />
         </label>
-        <label className="text-xs font-semibold text-[var(--color-ink-700)]">
+        <label className="text-[11px] font-semibold text-[var(--color-ink-700)]">
           Até
-          <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="input-field mt-1 text-sm" />
+          <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="input-field mt-0.5 py-1.5 text-xs" />
         </label>
-        <p className="text-xs leading-relaxed text-[var(--color-ink-500)]">
+        <p className="max-w-md pb-1 text-[11px] text-[var(--color-ink-500)]">
           {referencia === "inicio_protocolo"
-            ? "Mostrando a data em que cada item deve entrar em protocolo, usando a antecedência cadastrada."
-            : "Mostrando a data de vencimento dos itens."}
+            ? "Licenças apenas · usa a antecedência cadastrada."
+            : "Filtre por um período personalizado."}
         </p>
       </div>
 
@@ -296,7 +302,7 @@ function ListView({ processos, exigencias, pgrs, tpps, referencia }: { processos
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-10 text-[var(--color-ink-500)]">
-            <p className="font-display text-base font-medium text-[var(--color-ink-900)]">Todas as exigências foram cumpridas</p>
+             <p className="font-display text-base font-medium text-[var(--color-ink-900)]">{referencia === "inicio_protocolo" ? "Exigências não usam a data de início do protocolo" : "Todas as exigências foram cumpridas"}</p>
           </div>
         )}
       </div>
@@ -340,7 +346,7 @@ function ListView({ processos, exigencias, pgrs, tpps, referencia }: { processos
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-[var(--color-ink-500)]">
-            <p className="font-display text-base font-medium text-[var(--color-ink-900)]">Nenhum PGRS com prazo</p>
+             <p className="font-display text-base font-medium text-[var(--color-ink-900)]">{referencia === "inicio_protocolo" ? "PGRS não usa a data de início do protocolo de licença" : "Nenhum PGRS com prazo"}</p>
           </div>
         )}
       </div>
@@ -386,7 +392,7 @@ function ListView({ processos, exigencias, pgrs, tpps, referencia }: { processos
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-[var(--color-ink-500)]">
-            <p className="font-display text-base font-medium text-[var(--color-ink-900)]">Nenhuma TPP com prazo</p>
+             <p className="font-display text-base font-medium text-[var(--color-ink-900)]">{referencia === "inicio_protocolo" ? "TPP não usa a data de início do protocolo de licença" : "Nenhuma TPP com prazo"}</p>
           </div>
         )}
       </div>
