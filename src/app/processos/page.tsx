@@ -33,8 +33,8 @@ export default async function ProcessosPage({
     } else if (status) {
       where.status = status;
     } else {
-      where.status = { not: "encerrado" };
-      where.renovacaoPendente = false;
+      // A lista normal deve manter também licenças vencidas/em renovação.
+      // Ocultá-las faz a equipe perder o risco que precisa tratar.
     }
   }
 

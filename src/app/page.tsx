@@ -56,14 +56,14 @@ export default async function DashboardPage() {
      prisma.processo.count({ where: { ativo: true } }),
     prisma.cliente.count(),
     prisma.empreendimento.count(),
-     prisma.exigencia.count({ where: { ativo: true, cumprida: false, processo: { ativo: true, renovacaoPendente: false, status: { not: "em_renovacao" } } } }),
+     prisma.exigencia.count({ where: { ativo: true, cumprida: false, processo: { ativo: true } } }),
     prisma.processo.findMany({
-       where: { validade: { not: null }, ativo: true, renovacaoPendente: false, status: { not: "em_renovacao" } },
+        where: { validade: { not: null }, ativo: true },
       include: { empreendimento: { select: { apelido: true } }, orgao: { select: { sigla: true } } },
       orderBy: { validade: "asc" },
     }),
     prisma.exigencia.findMany({
-        where: { ativo: true, cumprida: false, processo: { ativo: true, renovacaoPendente: false, status: { not: "em_renovacao" } } },
+        where: { ativo: true, cumprida: false, processo: { ativo: true } },
       include: { processo: { select: { id: true, numProtocolo: true, numLicenca: true, empreendimento: { select: { apelido: true } } } } },
       orderBy: { prazo: "asc" },
     }),

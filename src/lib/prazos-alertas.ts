@@ -55,7 +55,7 @@ export async function gerarAlertasDeVencimento(): Promise<{ criados: number; ver
 
   // --- Licenças (processos com validade) ---
   const processos = await prisma.processo.findMany({
-    where: { ativo: true, validade: { not: null }, renovacaoPendente: false, status: { not: "em_renovacao" } },
+    where: { ativo: true, validade: { not: null } },
     select: {
       id: true,
       numProtocolo: true,
@@ -127,7 +127,7 @@ export async function gerarAlertasDeVencimento(): Promise<{ criados: number; ver
       where: {
         cumprida: false,
         ativo: true,
-        processo: { ativo: true, renovacaoPendente: false, status: { not: "em_renovacao" } },
+        processo: { ativo: true },
       },
     select: {
       id: true,
